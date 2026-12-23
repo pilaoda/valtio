@@ -277,8 +277,10 @@ export function proxy<T extends object>(baseObject: T = {} as T): T {
   const ensureVersion = (nextCheckVersion = versionHolder[0]) => {
     if (checkVersion !== nextCheckVersion) {
       checkVersion = nextCheckVersion
-      propProxyStates.forEach(([propProxyState]) => {
-        const propVersion = propProxyState[1](nextCheckVersion)
+      // Hot path: visits every nested proxy after each change. Index access
+      // avoids the iterator that array destructuring allocates per child.
+      propProxyStates.forEach((entry) => {
+        const propVersion = entry[0][1](nextCheckVersion)
         if (propVersion > version) {
           version = propVersion
         }
